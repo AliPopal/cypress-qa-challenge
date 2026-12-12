@@ -10,55 +10,67 @@ import { DEFAULT_PASSWORD, ORDER_FORM, PRODUCTS, uniqueUsername } from '../../su
  * daher ist die Testisolation hier bewusst abgeschaltet. Jeder Schritt bleibt ein eigener Test.
  */
 describe('Einkaufsablauf: Konto, Login, Warenkorb, Bestellung', { testIsolation: false }, () => {
+  // Eindeutigen Benutzernamen generieren, damit Registrierung bei jedem Testlauf funktioniert
   const username = uniqueUsername();
+  // Drei Testprodukte
   const selected = [PRODUCTS.phone1, PRODUCTS.phone2, PRODUCTS.phone3];
+  // Speichert die Einzelpreise (Produktname --> Preis)
   const prices: Record<string, number> = {};
 
   it('1. erstellt ein Kundenkonto', () => {
+    // Erstellt einen Beobachter ('signUpAlert') und verknüpft ihn mit dem Popup-Fenster,
+    // um die Meldung nach der Registrierung abzufangen
     const alertStub = cy.stub().as('signUpAlert');
+    // Verbindet den Beobachter mit dem Browser-Popup, damit der Text beim oeffnen gespeichert wird
     cy.on('window:alert', alertStub);
-
+    // Startseite oeffnen und neuen Benutzer registrieren
     homePage.visit();
     authPage.signUp(username, DEFAULT_PASSWORD);
-
+    // pruefung ob das popup fenster die korrekte Meldung ausgibt
     cy.get('@signUpAlert').should('have.been.calledWith', 'Sign up successful.');
   });
 
   it('2. meldet den Benutzer an', () => {
+    // Startseite öffnen, mit dem zuvor erstellten Konto anmelden und Login-Status prüfen
     homePage.visit();
     authPage.logIn(username, DEFAULT_PASSWORD);
     authPage.shouldBeLoggedInAs(username);
   });
 
   it('3. legt drei Produkte in den Warenkorb', () => {
-    selected.forEach((name) => {
+    // Geht jedes einzelne Produkt aus dem Array 'selected' nacheinander durch
+    selected.forEach((productName) => {
       homePage.visit();
-      homePage.openProduct(name);
+      homePage.openProduct(productName);
       productPage.getPrice().then((price) => {
-        prices[name] = price;
+        prices[productName] = price;
       });
       productPage.addToCart();
     });
   });
 
   it('4. prueft den Gesamtbetrag mit drei Produkten', () => {
+    // // Es wird zunächst der Warenkorb geöffnet und geprüft, ob 3 Produkte enthalten sind
     cartPage.visit();
     cartPage.shouldHaveItems(3);
-
-    const expected = selected.reduce((sum, name) => sum + prices[name], 0);
+    // Danach werden die gemerkten Preise der Produkte aus dem Array zu einem Gesamtbetrag summiert (reduced)
+    const expected = selected.reduce((sum, productName) => sum + prices[productName], 0);
+    // Prüft, ob die Summe mit dem angezeigten Gesamtbetrag übereinstimmt
     cartPage.sumOfRowPrices().should('eq', expected);
     cartPage.shouldShowTotal(expected);
   });
 
   it('5. loescht ein Produkt', () => {
+    // Das zweite Produkt aus dem Warenkorb entfernen und prüfen, ob nur noch 2 Einträge übrig sind
     cartPage.deleteItem(PRODUCTS.phone2);
     cartPage.shouldHaveItems(2);
   });
 
   it('6. prueft den Gesamtbetrag nach dem Loeschen erneut', () => {
+    // Neue Summe der verbleibenden zwei Produkte berechnen und prüfen
     const expected = prices[PRODUCTS.phone1] + prices[PRODUCTS.phone3];
     cartPage.shouldShowTotal(expected);
-    // Gegenprobe nach Neuladen: Der Server-Stand muss zur Anzeige passen.
+    // neuladen der Seite
     cy.reload();
     cartPage.shouldHaveItems(2);
     cartPage.shouldShowTotal(expected);
@@ -66,15 +78,16 @@ describe('Einkaufsablauf: Konto, Login, Warenkorb, Bestellung', { testIsolation:
 
   it('7. gibt die Bestellung auf', () => {
     const expected = prices[PRODUCTS.phone1] + prices[PRODUCTS.phone3];
-
+    // Bestelldialog öffnen, Formular mit Testdaten ausfüllen und Bestellung absenden
     cartPage.openOrderDialog();
+    // Nutzt die in testData.ts hinterlegten Bestelldaten aus ORDER_FORM in testdata
     cartPage.fillOrderForm(ORDER_FORM);
     cartPage.submitOrder();
-
+    // Popup fenster prüfen auf Erfolgsmeldung, Gesamtbetrag und Kundennamen
     cy.get('.sweet-alert').should('be.visible').and('contain.text', 'Thank you for your purchase!');
     cy.get('.sweet-alert').should('contain.text', `Amount: ${expected} USD`);
     cy.get('.sweet-alert').should('contain.text', `Name: ${ORDER_FORM.name}`);
-
+    // Bestätigung mit "OK" schließen und prüfen, ob zur Startseite (index.html) weitergeleitet wird
     cy.contains('.sweet-alert button', 'OK').click();
     cy.url().should('match', /index\.html$/);
   });

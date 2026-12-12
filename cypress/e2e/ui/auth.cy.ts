@@ -2,8 +2,8 @@
 // (z. B. Felder ausfüllen, Buttons klicken) und Prüfungen, damit keine CSS-Selektoren im Test verstreut sind
 import { authPage } from '../../pages/AuthPage';
 import { homePage } from '../../pages/HomePage';
-// Hilfsfunktion, die einen Test-User direkt über die Demoblaze-Backend-API anlegt, es ist besser
-// als jedes Mal über das UI-Formular sich zu registrieren.
+// Hilfsfunktion, die einen Test-User direkt über die Demoblaze-Backend-API anlegt
+// (man muss sich  nicht mehr jedes Mal über das UI-Formular erneut registrieren)
 import { createUserViaApi } from '../../support/demoblazeApi';
 // Liefert ein Standard-Passwort und erzeugt mit einem Zeitstempel eindeutige Benutzernamen
 // , damit die Tests auch bei wiederholten Durchläufen nicht an bereits vergebenen Namen scheitern

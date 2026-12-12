@@ -21,7 +21,7 @@ describe('API: Status und Buecher', () => {
           method: 'GET',
           url: apiUrl('/books?type=fiction&limit=2'),
         }).then((response) => {
-    // Prüft Status
+      // Prüft Status
       expect(response.status).to.eq(200);
       // prüft Array Länge ob diese zwischen 1 und 2 liegt
       // es werden Treffer gefunden, aber niemals mehr als das gesetzte Limit
@@ -33,7 +33,7 @@ describe('API: Status und Buecher', () => {
   });
 
   it('positiv: einzelnes Buch enthaelt die erwarteten Felder', () => {
-  // Ruft gezielt das Buch mit der ID 1 ab
+    // Ruft gezielt das Buch mit der ID 1 ab
     cy.request({
           method: 'GET',
           url: apiUrl('/books/1'),
@@ -68,10 +68,10 @@ describe('API: Status und Buecher', () => {
           url: apiUrl('/books?type=action'),
           failOnStatusCode: false,
         }).then((response) => {
-    // Erwartet wird Status 400 (Bad Request)
+      // Erwartet wird Status 400 (Bad Request)
       expect(response.status).to.eq(400);
       // und eine Fehlermeldung mit dem Wort type
-      expect(res.body.error).to.contain('type');
+      expect(response.body.error).to.contain('type');
     });
   });
 
@@ -81,9 +81,9 @@ describe('API: Status und Buecher', () => {
           method: 'GET',
           url: apiUrl('/books/9999'),
           failOnStatusCode: false,
-        }).then((response) => {{
+        }).then((response) => {
     // erwartet Fehlerstatus 404
-      expect(res.status).to.eq(404);
+      expect(response.status).to.eq(404);
     });
   });
 });
