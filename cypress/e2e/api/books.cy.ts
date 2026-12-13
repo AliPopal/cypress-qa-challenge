@@ -1,4 +1,4 @@
-// Importiert eine Hilfsfunktion, die an die Basis-URL der API den jeweiligen Pfad anhängt,
+// Importiert Funktion, die an die Basis-URL der API den jeweiligen Pfad anhängt,
 // damit die URL nicht in jedem Test wiederholen muss.
 import { apiUrl } from '../../support/booksApi';
 

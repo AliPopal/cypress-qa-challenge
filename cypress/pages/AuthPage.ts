@@ -21,8 +21,24 @@ export class AuthPage {
   logIn(username: string, password: string): void {
     cy.get('#login2').click();
     cy.get('#logInModal').should('be.visible');
-    cy.get('#loginusername').clear().type(username);
-    cy.get('#loginpassword').clear().type(password);
+    cy.get('#loginusername')
+       .should('be.visible')
+       .clear()
+       // Es greift direkt ins Feld und legt den kompletten username auf einmal hinein, wie Copy & Paste.
+       // damit fehlt garantiert kein Buchstabe
+       .invoke('val', username)
+       // der Browser schickt künstlich das Signal: „Hier hat sich gerade der Inhalt des Eingabefelds geändert"
+       .trigger('input')
+       // Benachrichtigung, dass der Username fertig eingegeben wurde
+       .trigger('change')
+       .should('have.value', username);
+    cy.get('#loginpassword')
+       .should('be.visible')
+       .clear()
+       .invoke('val', password)
+       .trigger('input')
+       .trigger('change')
+       .should('have.value', password);
     cy.contains('button.btn-primary', 'Log in').click();
   }
 

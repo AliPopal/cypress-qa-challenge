@@ -18,8 +18,7 @@ describe('Einkaufsablauf: Konto, Login, Warenkorb, Bestellung', { testIsolation:
   const prices: Record<string, number> = {};
 
   it('1. erstellt ein Kundenkonto', () => {
-    // Erstellt einen Beobachter ('signUpAlert') und verknüpft ihn mit dem Popup-Fenster,
-    // um die Meldung nach der Registrierung abzufangen
+    // Mit dem cy.stub() fängt man das Alert-Event ab
     const alertStub = cy.stub().as('signUpAlert');
     // Verbindet den Beobachter mit dem Browser-Popup, damit der Text beim oeffnen gespeichert wird
     cy.on('window:alert', alertStub);
@@ -70,9 +69,12 @@ describe('Einkaufsablauf: Konto, Login, Warenkorb, Bestellung', { testIsolation:
     // Neue Summe der verbleibenden zwei Produkte berechnen und prüfen
     const expected = prices[PRODUCTS.phone1] + prices[PRODUCTS.phone3];
     cartPage.shouldShowTotal(expected);
+    // Beobachter einschalten, bevor die Seite neu geladen wird, um den internen POST-Request
+    // von Demoblaze abzufangen
     cy.intercept('POST', '**/viewcart').as('viewCartReload');
-    // neuladen der Seite
+    // Seite neuladen (löst im Hintergrund den internen POST /viewcart von Demoblaze aus)
     cy.reload();
+    // Warten, bis der interne POST-Request abgeschlossen ist und die Warenkorbdaten geladen wurden
     cy.wait('@viewCartReload');
     cartPage.shouldHaveItems(2);
     cartPage.shouldShowTotal(expected);
@@ -81,19 +83,20 @@ describe('Einkaufsablauf: Konto, Login, Warenkorb, Bestellung', { testIsolation:
   it('7. gibt die Bestellung auf', () => {
     const expected = prices[PRODUCTS.phone1] + prices[PRODUCTS.phone3];
     cy.url().should('include', 'cart.html');
+    // Beobachter einschalten für den internen POST-Request
     cy.intercept('POST', '**/deletecart').as('deleteCart');
     cartPage.openOrderDialog();
     // Nutzt die in testData.ts hinterlegten Bestelldaten aus ORDER_FORM in testdata
     cartPage.fillOrderForm(ORDER_FORM);
     cartPage.submitOrder();
+    // Warten bis die interne POST-Request von Demoblaze abgeschlossen ist
     cy.wait('@deleteCart');
     // Popup fenster prüfen auf Erfolgsmeldung, Gesamtbetrag und Kundennamen
     cy.get('.sweet-alert').should('be.visible').and('contain.text', 'Thank you for your purchase!');
     cy.get('.sweet-alert').should('contain.text', `Amount: ${expected} USD`);
     cy.get('.sweet-alert').should('contain.text', `Name: ${ORDER_FORM.name}`);
-    // Bestätigung mit "OK" schließen und prüfen, dass das Popup ausgeblendet / zur Startseite gewechselt wird
-    //cy.contains('.sweet-alert button', 'OK').should('be.visible').click();
-    //cy.get('.sweet-alert').should('have.class', 'hideSweetAlert');
-    cy.url().should('include', 'index.html')
+    // Bestätigung mit "OK" schließen und prüfen, dass das Popup geschlossen ist
+    cy.contains('.sweet-alert button', 'OK').should('be.visible').click();
+    cy.get('.sweet-alert').should('not.be.visible');
   });
 });
