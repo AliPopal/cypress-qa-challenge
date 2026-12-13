@@ -17,7 +17,7 @@ export class ProductPage {
     // eine funktion, die einfach nur mitprotokolliert, damit später @addToCartAlert getestet werden kann
     const alertStub = cy.stub().as('addToCartAlert');
     // catched das Popup und merkt sich den übergebenen Text
-    cy.on('window:alert', alertStub);
+    cy.once('window:alert', alertStub);
     // Richtet einen Beobachter für den POST-Request an '*/addtocart' ein, bevor er gesendet wird,
     // damit der Test auf die Antwort warten kann, siehe unten statuscode 200
     cy.intercept('POST', '**/addtocart').as('addToCart');
@@ -25,8 +25,9 @@ export class ProductPage {
     cy.contains('a.btn-success', 'Add to cart').click();
     // Wartet auf die Serverantwort und prüft auf HTTP-Status 200
     cy.wait('@addToCart').its('response.statusCode').should('eq', 200);
-    // Prüft, ob ob das PopUp mit der erwarteten Meldung aufgerufen wurde
-    cy.get('@addToCartAlert').should('have.been.calledWith', 'Product added');
+    // Prüft, ob das PopUp mit "Product added" (mit oder ohne Punkt) aufgerufen wurde
+    cy.get('@addToCartAlert').should('have.been.called');
+    cy.get('@addToCartAlert').its('firstCall.args.0').should('match', /^Product added\.?$/);
   }
 }
 

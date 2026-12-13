@@ -81,9 +81,8 @@ describe('API: Bestellungen', () => {
             }).then((afterDeleteResponse) => {
               expect(afterDeleteResponse.status).to.eq(404);
             });
-          });
-        });
-  });
+         });
+      });
 
   it('positiv: neue Bestellung taucht in der Liste auf', () => {
     cy.request({
@@ -92,7 +91,7 @@ describe('API: Bestellungen', () => {
       url: apiUrl('/orders'),
       headers: authHeader(token),
       body: { bookId, customerName: 'Listen Test' },
-    }).then((created) => {
+    }).then((createdResponse) => {
       cy.request({
               // Ruft per GET /orders alle Bestellungen ab
               method: 'GET',
@@ -170,7 +169,8 @@ describe('API: Bestellungen', () => {
         }).then((bookResponse) => {
       // Falls Buch 2 verfügbar sein sollte, bricht der Test sauber ab
       // falls nicht gehen wir in den request Teil
-      if (book.body.available) return;
+      if (bookResponse.body.available) return;
+      // Versuch, ein nicht vorrätiges Buch zu bestellen, soll mit 404 abgewiesen werden
       cy.request({
               method: 'POST',
               url: apiUrl('/orders'),
